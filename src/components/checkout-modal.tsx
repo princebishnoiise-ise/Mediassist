@@ -4,6 +4,7 @@ import { FormEvent, useState } from "react";
 import Script from "next/script";
 import { X } from "lucide-react";
 import { useSiteLanguage } from "@/lib/site-language";
+import { isDemoPaymentMode } from "@/lib/payment-mode";
 
 export type CheckoutDoctor = {
   id: string;
@@ -62,8 +63,7 @@ export function CheckoutModal({
 
   const gst = Math.round(doctor.fee * 0.05);
   const total = doctor.fee + gst;
-  const demoMode =
-    process.env.NODE_ENV === "development" && process.env.NEXT_PUBLIC_DEMO_PAYMENT_MODE === "true";
+  const demoMode = isDemoPaymentMode();
   const publicKeyId = process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID || "";
   const testKeyConfigured = publicKeyId.startsWith("rzp_test_");
 
@@ -208,7 +208,7 @@ export function CheckoutModal({
         <form className="mt-5 space-y-3" onSubmit={pay}>
           {demoMode ? (
             <div className="space-y-3 rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-950">
-              <p className="font-semibold">Local demo only — no gateway is contacted and no money is charged.</p>
+              <p className="font-semibold">Demo payment only — no gateway is contacted and no money is charged.</p>
               <div role="group" aria-label="Demo payment method" className="flex gap-2">
                 <button
                   type="button"
@@ -257,7 +257,7 @@ export function CheckoutModal({
           </button>
         </form>
         <p className="mt-3 text-center text-xs text-slate-500">
-          {demoMode ? "Local demo only. Never enter real payment details." : "Test-mode only. Never enter real card or UPI details."}
+          {demoMode ? "Demo mode only. Never enter real payment details." : "Test-mode only. Never enter real card or UPI details."}
         </p>
       </div>
     </div>

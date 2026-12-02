@@ -113,8 +113,8 @@ export function DoctorDirectory({ videoOnlyDefault = false }: { videoOnlyDefault
     if (!receipt) return;
     const isDemoPayment = receipt.paymentStatus === "DEMO_PAID";
     const paymentMethod =
-      receipt.paymentMethod === "DEMO_CARD" ? "Local demo card" :
-      receipt.paymentMethod === "DEMO_UPI" ? "Local demo UPI" :
+      receipt.paymentMethod === "DEMO_CARD" ? "Demo card" :
+      receipt.paymentMethod === "DEMO_UPI" ? "Demo UPI" :
       receipt.paymentMethod;
     const lines = [
       "MediAssist booking receipt",
@@ -356,7 +356,7 @@ export function DoctorDirectory({ videoOnlyDefault = false }: { videoOnlyDefault
           <div role="dialog" aria-modal="true" aria-labelledby="receipt-title" className="booking-receipt-print w-full max-w-lg rounded-2xl bg-white p-6 shadow-card">
             <div className="text-center">
               <p className="text-xs font-semibold uppercase tracking-wide text-teal-700">
-                {receipt.paymentStatus === "DEMO_PAID" ? "MediAssist · Local Demo · No charge" : "MediAssist · Test Mode"}
+                {receipt.paymentStatus === "DEMO_PAID" ? "MediAssist · Demo · No charge" : "MediAssist · Test Mode"}
               </p>
               <h3 id="receipt-title" className="mt-1 text-xl font-semibold text-teal-800">{t("Booking confirmed")}</h3>
               <p className="mt-2 text-sm text-slate-600">

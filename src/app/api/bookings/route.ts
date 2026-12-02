@@ -3,7 +3,7 @@ import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import crypto from "crypto";
 import { getNextAppointmentDate } from "@/lib/appointment-schedule";
-import { isLocalDemoPaymentMode } from "@/lib/payment-mode";
+import { isDemoPaymentMode } from "@/lib/payment-mode";
 import { getFamilyProfileAccess } from "@/lib/family-access";
 
 class BookingConflictError extends Error {}
@@ -74,7 +74,7 @@ export async function POST(request: Request) {
   }
 
   const expectedAmount = doctor.fee + Math.round(doctor.fee * 0.05);
-  const validPaymentStatuses = isLocalDemoPaymentMode() ? ["PAID", "DEMO_PAID"] : ["PAID"];
+  const validPaymentStatuses = isDemoPaymentMode() ? ["PAID", "DEMO_PAID"] : ["PAID"];
   const payment = await prisma.paymentReceipt.findFirst({
     where: {
       paymentId,

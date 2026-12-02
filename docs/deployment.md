@@ -63,6 +63,7 @@ Use the first output for `AUTH_SECRET` and the second for `HEALTH_RECORDS_ENCRYP
 
 - `GEMINI_API_KEY` enables the AI chat and report/article assistance.
 - `LIVEKIT_URL`, `LIVEKIT_API_KEY`, and `LIVEKIT_API_SECRET` enable video consultations.
+- Set `NEXT_PUBLIC_DEMO_PAYMENT_MODE=true` to enable simulated card/UPI bookings for a presentation demo. No payment gateway is contacted and no money is charged; signed-in visitors can create simulated bookings and reserve sample slots. Leave it unset or `false` outside a demo.
 - `RAZORPAY_TEST_MODE=true`, `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET`, and `NEXT_PUBLIC_RAZORPAY_KEY_ID` enable test payments. The application rejects live Razorpay keys.
 - `CRON_SECRET` plus the email/SMS provider variables in `.env.example` enable scheduled reminders. Configure a trusted scheduler to `POST` to `/api/cron/reminders` with `Authorization: Bearer <CRON_SECRET>`; see [medication reminders](./medication-reminders.md).
 

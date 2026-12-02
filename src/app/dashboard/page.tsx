@@ -9,7 +9,7 @@ import {
 } from "lucide-react";
 import { redirect } from "next/navigation";
 import { auth } from "@/lib/auth";
-import { isLocalDemoPaymentMode } from "@/lib/payment-mode";
+import { isDemoPaymentMode } from "@/lib/payment-mode";
 import { prisma } from "@/lib/prisma";
 import { LocalizedText } from "@/lib/site-language";
 import { FamilyHealthTimeline } from "@/components/family-health-timeline";
@@ -91,7 +91,7 @@ export default async function HealthDashboardPage() {
   if (!session?.user?.id) redirect("/");
 
   const now = new Date();
-  const paymentStatuses = isLocalDemoPaymentMode() ? ["PAID", "DEMO_PAID"] : ["PAID"];
+  const paymentStatuses = isDemoPaymentMode() ? ["PAID", "DEMO_PAID"] : ["PAID"];
   const userId = session.user.id;
 
   const [profile, appointments, diagnostics, careTasks, records] = await Promise.all([

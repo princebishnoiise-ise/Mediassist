@@ -3,7 +3,7 @@ import { NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { getNextAppointmentDate } from "@/lib/appointment-schedule";
-import { isLocalDemoPaymentMode } from "@/lib/payment-mode";
+import { isDemoPaymentMode } from "@/lib/payment-mode";
 import { getFamilyProfileAccess } from "@/lib/family-access";
 
 export const runtime = "nodejs";
@@ -11,8 +11,8 @@ export const runtime = "nodejs";
 class SlotReservationError extends Error {}
 
 export async function POST(request: Request) {
-  if (!isLocalDemoPaymentMode()) {
-    return NextResponse.json({ error: "Local demo payments are disabled." }, { status: 404 });
+  if (!isDemoPaymentMode()) {
+    return NextResponse.json({ error: "Demo payments are disabled." }, { status: 404 });
   }
 
   const session = await auth();
