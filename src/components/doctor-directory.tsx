@@ -20,6 +20,30 @@ type Doctor = CheckoutDoctor & {
   slots: Slot[];
 };
 
+const SLOT_DAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+
+function timeInMinutes(time: string) {
+  const match = /^(\d{1,2}):(\d{2})\s(AM|PM)$/i.exec(time);
+  if (!match) return -1;
+
+  const hour = (Number(match[1]) % 12) + (match[3].toUpperCase() === "PM" ? 12 : 0);
+  return hour * 60 + Number(match[2]);
+}
+
+function getVisibleSlots(slots: Slot[]) {
+  return SLOT_DAYS.flatMap((day) => {
+    const daySlots = slots
+      .filter((slot) => slot.day === day)
+      .map((slot) => ({ slot, minutes: timeInMinutes(slot.time) }))
+      .filter(({ minutes }) => minutes >= 0)
+      .sort((a, b) => a.minutes - b.minutes);
+
+    const morning = daySlots.find(({ minutes }) => minutes < 12 * 60)?.slot;
+    const afternoon = daySlots.find(({ minutes }) => minutes >= 12 * 60 && minutes < 18 * 60)?.slot;
+    return [morning, afternoon].filter((slot): slot is Slot => slot !== undefined);
+  }).slice(0, 12);
+}
+
 export function DoctorDirectory({ videoOnlyDefault = false }: { videoOnlyDefault?: boolean }) {
   const { t } = useSiteLanguage();
   const { data: session, status } = useSession();
@@ -201,7 +225,7 @@ export function DoctorDirectory({ videoOnlyDefault = false }: { videoOnlyDefault
         )}
         {doctors.map((doctor) => {
           const mode = tab[doctor.id] || ((videoOnlyDefault || videoOnly) && doctor.videoAvailable ? "VIDEO" : "IN_CLINIC");
-          const slots = doctor.slots.filter((s) => s.type === mode).slice(0, 12);
+          const slots = getVisibleSlots(doctor.slots.filter((s) => s.type === mode));
           return (
             <article key={doctor.id} className="overflow-hidden rounded-2xl border border-slate-100 bg-white shadow-card transition hover:border-teal-100 hover:shadow-lg hover:shadow-teal-900/5">
               <div className="p-5 sm:p-6">
