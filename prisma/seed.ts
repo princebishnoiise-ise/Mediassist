@@ -204,7 +204,6 @@ const doctors = [
   },
 ].map((doctor, index) => ({
   ...doctor,
-  name: `Demo ${doctor.name}`,
   hospital: `MediAssist Demo Clinic · ${doctor.city}`,
   address: `Sample address, ${doctor.locality}, ${doctor.city}`,
   phone: "00000 00000",
@@ -325,7 +324,7 @@ function makeCoverageDoctor(
   const nameSlug = name.replace(/^Dr\.\s*/i, "").toLowerCase().replace(/[^a-z]+/g, ".");
 
   return {
-    name: `Demo ${name}`,
+    name,
     specialty,
     hospital: `MediAssist Demo ${locality} Medical Centre`,
     city: cityProfile.city,
@@ -337,6 +336,10 @@ function makeCoverageDoctor(
     videoAvailable: true,
     experienceYrs: 6 + ((cityIndex * 5 + specialtyIndex * 2 + occurrence) % 20),
   };
+}
+
+function doctorIdentity(name: string, city: string, specialty: string, hospital: string) {
+  return `${name.replace(/^Demo\s+/i, "")}|${city}|${specialty}|${hospital}`;
 }
 
 async function insertDoctorWithSlots(tx: Prisma.TransactionClient, doctor: (typeof doctors)[number]) {
@@ -358,19 +361,22 @@ async function insertDoctorWithSlots(tx: Prisma.TransactionClient, doctor: (type
 export async function ensureDoctorsSeeded(prisma: PrismaClient) {
   return prisma.$transaction(async (tx) => {
     const [existingDoctors, groupedCounts] = await Promise.all([
-      tx.doctor.findMany({ select: { email: true } }),
+      tx.doctor.findMany({ select: { name: true, city: true, specialty: true, hospital: true } }),
       tx.doctor.groupBy({ by: ["city", "specialty"], _count: { _all: true } }),
     ]);
-    const emails = new Set(existingDoctors.map((doctor) => doctor.email));
+    const doctorIdentities = new Set(
+      existingDoctors.map((doctor) => doctorIdentity(doctor.name, doctor.city, doctor.specialty, doctor.hospital)),
+    );
     const counts = new Map(
       groupedCounts.map(({ city, specialty, _count }) => [`${city}|${specialty}`, _count._all]),
     );
     let added = 0;
 
     for (const doctor of doctors) {
-      if (emails.has(doctor.email)) continue;
+      const identity = doctorIdentity(doctor.name, doctor.city, doctor.specialty, doctor.hospital);
+      if (doctorIdentities.has(identity)) continue;
       await insertDoctorWithSlots(tx, doctor);
-      emails.add(doctor.email);
+      doctorIdentities.add(identity);
       const key = `${doctor.city}|${doctor.specialty}`;
       counts.set(key, (counts.get(key) || 0) + 1);
       added += 1;
@@ -389,6 +395,34 @@ export async function ensureDoctorsSeeded(prisma: PrismaClient) {
           added += 1;
         }
       }
+    }
+
+    const demoNames = await tx.doctor.findMany({
+      where: {
+        name: { startsWith: "Demo " },
+        hospital: { startsWith: "MediAssist Demo" },
+      },
+      select: { id: true, name: true },
+    });
+    for (const doctor of demoNames) {
+      await tx.doctor.update({
+        where: { id: doctor.id },
+        data: { name: doctor.name.replace(/^Demo\s+/i, "") },
+      });
+    }
+
+    const demoDoctorEmail = process.env.DEMO_DOCTOR_EMAIL?.trim().toLowerCase();
+    if (demoDoctorEmail) {
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(demoDoctorEmail)) {
+        throw new Error("DEMO_DOCTOR_EMAIL must be a valid email address.");
+      }
+      await tx.doctor.updateMany({
+        where: {
+          hospital: { startsWith: "MediAssist Demo" },
+          email: { not: demoDoctorEmail },
+        },
+        data: { email: demoDoctorEmail },
+      });
     }
 
     await tx.doctor.updateMany({

@@ -153,6 +153,12 @@ export function DoctorDirectory({ videoOnlyDefault = false }: { videoOnlyDefault
 
   return (
     <div>
+      <div role="note" className="mb-4 rounded-2xl border border-amber-300 bg-amber-50 p-4 text-amber-950">
+        <p className="font-semibold">Demo directory — these are not real doctors.</p>
+        <p className="mt-1 text-sm">
+          All doctor profiles and appointments are fictional examples for demonstration only. They do not provide real medical care.
+        </p>
+      </div>
       {status === "authenticated" && (
         <div className="mb-4">
           <FamilyProfileSelector

@@ -3,6 +3,7 @@ import { prisma } from "@/lib/prisma";
 import Link from "next/link";
 import { DoctorSignInButton } from "@/components/doctor-sign-in-button";
 import { LocalizedText } from "@/lib/site-language";
+import { ensureDoctorsSeeded } from "../../../../prisma/seed";
 
 export default async function DoctorConsultationsPage() {
   const session = await auth();
@@ -20,12 +21,13 @@ export default async function DoctorConsultationsPage() {
     );
   }
 
+  await ensureDoctorsSeeded(prisma);
   const doctors = await prisma.doctor.findMany({
     select: { id: true, email: true, name: true },
   });
   const accountEmail = session.user.email.trim().toLocaleLowerCase();
-  const doctor = doctors.find((item) => item.email.trim().toLocaleLowerCase() === accountEmail);
-  if (!doctor) {
+  const doctorProfiles = doctors.filter((item) => item.email.trim().toLocaleLowerCase() === accountEmail);
+  if (doctorProfiles.length === 0) {
     return (
       <section className="mx-auto max-w-2xl rounded-2xl bg-white p-8 text-center shadow-card">
         <h1 className="text-3xl font-semibold text-slate-800"><LocalizedText text="Clinician consultations" /></h1>
@@ -41,8 +43,9 @@ export default async function DoctorConsultationsPage() {
   }
 
   const appointments = await prisma.appointment.findMany({
-    where: { doctorId: doctor.id, type: "VIDEO" },
+    where: { doctorId: { in: doctorProfiles.map((doctor) => doctor.id) }, type: "VIDEO" },
     include: {
+      doctor: { select: { name: true } },
       user: { select: { name: true, email: true } },
       familyProfile: { select: { name: true } },
       healthRecordShares: {
@@ -56,7 +59,10 @@ export default async function DoctorConsultationsPage() {
   return (
     <div>
       <h1 className="text-3xl font-semibold text-slate-800"><LocalizedText text="Clinician consultations" /></h1>
-      <p className="mb-6 mt-1 text-slate-600"><LocalizedText text="Appointments assigned to" /> {doctor.name}</p>
+      <p className="mb-6 mt-1 text-slate-600">
+        <LocalizedText text="Appointments assigned to" />{" "}
+        {doctorProfiles.length === 1 ? doctorProfiles[0].name : `${doctorProfiles.length} linked doctor profiles`}
+      </p>
       {appointments.length === 0 ? (
         <div className="rounded-2xl bg-white p-8 text-center shadow-card">
           <p><LocalizedText text="No video appointments are assigned to your account." /></p>
@@ -67,6 +73,7 @@ export default async function DoctorConsultationsPage() {
             <article key={appointment.id} className="flex flex-wrap items-center justify-between gap-4 rounded-2xl bg-white p-5 shadow-card">
               <div>
                 <p className="font-semibold text-slate-900">{appointment.familyProfile?.name || appointment.user.name || "Patient"}</p>
+                <p className="text-sm font-medium text-teal-800">{appointment.doctor.name}</p>
                 <p className="text-sm text-slate-600">
                   {appointment.scheduledAt
                     ? new Intl.DateTimeFormat("en-IN", {
