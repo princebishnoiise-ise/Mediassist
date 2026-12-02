@@ -5,6 +5,7 @@ import Script from "next/script";
 import { X } from "lucide-react";
 import { useSiteLanguage } from "@/lib/site-language";
 import { isDemoPaymentMode } from "@/lib/payment-mode";
+import { formatSlotDay } from "@/lib/appointment-schedule";
 
 export type CheckoutDoctor = {
   id: string;
@@ -196,7 +197,7 @@ export function CheckoutModal({
         <div className="mt-4 rounded-xl bg-teal-50 p-4 text-sm">
           <p className="font-semibold text-slate-800">{doctor.name}</p>
           <p>{doctor.specialty} · {doctor.hospital}</p>
-          <p>{t(type === "VIDEO" ? "Video consultation" : "In-clinic visit")} · {t(slotDay)} {slotTime}</p>
+          <p>{t(type === "VIDEO" ? "Video consultation" : "In-clinic visit")} · {t(formatSlotDay(slotDay))} {slotTime}</p>
         </div>
 
         <dl className="mt-4 space-y-1 text-sm">

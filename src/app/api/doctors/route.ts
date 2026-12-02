@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { auth } from "@/lib/auth";
+import { getNextAppointmentDate } from "@/lib/appointment-schedule";
 import { ensureDoctorsSeeded } from "../../../../prisma/seed";
 
 const SAMPLE_RATINGS: Record<string, number> = {
@@ -70,6 +71,7 @@ export async function GET(request: Request) {
   return NextResponse.json({
     doctors: ranked.map((doctor) => ({
       ...doctor,
+      slots: doctor.slots.filter((slot) => getNextAppointmentDate(slot.day, slot.time) !== null),
       rating: SAMPLE_RATINGS[doctor.name] ?? 4.7,
     })),
     filters: { city: preferredCity, locality: preferredLocality },

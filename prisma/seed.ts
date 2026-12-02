@@ -3,6 +3,8 @@ import type { Prisma, PrismaClient } from "@prisma/client";
 const DAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 const CLINIC_TIMES = ["09:00 AM", "10:30 AM", "12:00 PM", "02:00 PM", "04:00 PM", "05:30 PM"];
 const VIDEO_TIMES = ["09:30 AM", "11:00 AM", "01:00 PM", "03:00 PM", "06:00 PM", "07:30 PM"];
+const ONE_TIME_VIDEO_DAY = "2026-12-03";
+const ONE_TIME_VIDEO_TIMES = ["01:00 PM", "02:00 PM", "03:00 PM", "04:00 PM"];
 
 const doctors = [
   {
@@ -387,6 +389,37 @@ export async function ensureDoctorsSeeded(prisma: PrismaClient) {
           added += 1;
         }
       }
+    }
+
+    await tx.doctor.updateMany({
+      where: { videoAvailable: false },
+      data: { videoAvailable: true },
+    });
+    const seededDoctors = await tx.doctor.findMany({ select: { id: true } });
+    const existingVideoSlots = await tx.slot.findMany({
+      where: {
+        doctorId: { in: seededDoctors.map(({ id }) => id) },
+        day: ONE_TIME_VIDEO_DAY,
+        time: { in: ONE_TIME_VIDEO_TIMES },
+        type: "VIDEO",
+      },
+      select: { doctorId: true, time: true },
+    });
+    const existingVideoSlotKeys = new Set(
+      existingVideoSlots.map(({ doctorId, time }) => `${doctorId}|${time}`),
+    );
+    const oneTimeVideoSlots = seededDoctors.flatMap(({ id }) =>
+      ONE_TIME_VIDEO_TIMES
+        .filter((time) => !existingVideoSlotKeys.has(`${id}|${time}`))
+        .map((time) => ({
+          doctorId: id,
+          day: ONE_TIME_VIDEO_DAY,
+          time,
+          type: "VIDEO",
+        })),
+    );
+    if (oneTimeVideoSlots.length > 0) {
+      await tx.slot.createMany({ data: oneTimeVideoSlots });
     }
 
     return added;

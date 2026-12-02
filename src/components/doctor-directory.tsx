@@ -7,6 +7,7 @@ import { Mail, MapPin, Phone, Video, Building2, IndianRupee, Star, Clock3, Shiel
 import { CITIES, CITY_LOCALITIES } from "@/lib/cities";
 import { BookingReceipt, CheckoutModal, CheckoutDoctor } from "@/components/checkout-modal";
 import { FamilyProfileSelector } from "@/components/family-profile-selector";
+import { formatSlotDay } from "@/lib/appointment-schedule";
 import { useSiteLanguage } from "@/lib/site-language";
 
 type Slot = { id: string; day: string; time: string; type: string; booked: boolean };
@@ -31,7 +32,10 @@ function timeInMinutes(time: string) {
 }
 
 function getVisibleSlots(slots: Slot[]) {
-  return SLOT_DAYS.flatMap((day) => {
+  const datedSlots = slots
+    .filter((slot) => /^\d{4}-\d{2}-\d{2}$/.test(slot.day))
+    .sort((a, b) => a.day.localeCompare(b.day) || timeInMinutes(a.time) - timeInMinutes(b.time));
+  const weeklySlots = SLOT_DAYS.flatMap((day) => {
     const daySlots = slots
       .filter((slot) => slot.day === day)
       .map((slot) => ({ slot, minutes: timeInMinutes(slot.time) }))
@@ -41,7 +45,8 @@ function getVisibleSlots(slots: Slot[]) {
     const morning = daySlots.find(({ minutes }) => minutes < 12 * 60)?.slot;
     const afternoon = daySlots.find(({ minutes }) => minutes >= 12 * 60 && minutes < 18 * 60)?.slot;
     return [morning, afternoon].filter((slot): slot is Slot => slot !== undefined);
-  }).slice(0, 12);
+  });
+  return [...datedSlots, ...weeklySlots].slice(0, 12);
 }
 
 export function DoctorDirectory({ videoOnlyDefault = false }: { videoOnlyDefault?: boolean }) {
@@ -122,7 +127,7 @@ export function DoctorDirectory({ videoOnlyDefault = false }: { videoOnlyDefault
       `Doctor: ${receipt.doctor.name} (${receipt.doctor.specialty})`,
       `Hospital: ${receipt.doctor.hospital}`,
       `Visit: ${receipt.type === "VIDEO" ? "Video consultation" : "In-clinic visit"}`,
-      `Date and time: ${receipt.slotDay} · ${receipt.slotTime}`,
+      `Date and time: ${formatSlotDay(receipt.slotDay)} · ${receipt.slotTime}`,
       `Payment method: ${paymentMethod}`,
       `Payment status: ${isDemoPayment ? "SIMULATED — no money charged" : receipt.paymentStatus}`,
       `Consultation fee: INR ${receipt.fee}`,
@@ -324,7 +329,7 @@ export function DoctorDirectory({ videoOnlyDefault = false }: { videoOnlyDefault
                         onClick={() => startBook(doctor, mode, slot)}
                         className="rounded-lg border border-teal-200 bg-white px-3 py-2 text-xs font-semibold text-teal-800 transition hover:border-teal-500 hover:bg-teal-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-500"
                       >
-                        {t(slot.day)} · {slot.time}
+                        {t(formatSlotDay(slot.day))} · {slot.time}
                       </button>
                     ))}
                   </div>
@@ -367,7 +372,7 @@ export function DoctorDirectory({ videoOnlyDefault = false }: { videoOnlyDefault
               <div className="flex justify-between gap-3"><dt className="text-slate-500">{t("Booking ID")}</dt><dd className="font-semibold">{receipt.bookingId}</dd></div>
               <div className="flex justify-between gap-3"><dt className="text-slate-500">{t("Doctor")}</dt><dd className="text-right">{receipt.doctor.name} · {receipt.doctor.specialty}</dd></div>
               <div className="flex justify-between gap-3"><dt className="text-slate-500">{t("Visit")}</dt><dd>{t(receipt.type === "VIDEO" ? "Video consultation" : "In-clinic visit")}</dd></div>
-              <div className="flex justify-between gap-3"><dt className="text-slate-500">{t("Date and time")}</dt><dd>{t(receipt.slotDay)} · {receipt.slotTime}</dd></div>
+              <div className="flex justify-between gap-3"><dt className="text-slate-500">{t("Date and time")}</dt><dd>{t(formatSlotDay(receipt.slotDay))} · {receipt.slotTime}</dd></div>
               <div className="flex justify-between gap-3">
                 <dt className="text-slate-500">{t("Payment")}</dt>
                 <dd>
