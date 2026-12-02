@@ -1,0 +1,365 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+model User {
+  id            String         @id @default(cuid())
+  name          String?
+  email         String?        @unique
+  emailVerified DateTime?
+  image         String?
+  accounts      Account[]
+  sessions      Session[]
+  healthProfile HealthProfile?
+  appointments  Appointment[]
+  paymentReceipts PaymentReceipt[]
+  diagnosticBookings DiagnosticBooking[]
+  healthRecords HealthRecord[]
+  familyProfiles FamilyProfile[] @relation("FamilyProfileOwner")
+  memberProfiles FamilyProfile[] @relation("FamilyProfileMember")
+  healthRecordAnalyses HealthRecordAnalysis[]
+  medicationSchedules MedicationSchedule[]
+  reminderPreference ReminderPreference?
+  reminderDeliveries ReminderDelivery[]
+  careTasks     CareTask[]
+}
+
+model Account {
+  id                String  @id @default(cuid())
+  userId            String
+  type              String
+  provider          String
+  providerAccountId String
+  refresh_token     String?
+  access_token      String?
+  expires_at        Int?
+  token_type        String?
+  scope             String?
+  id_token          String?
+  session_state     String?
+  user              User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([provider, providerAccountId])
+}
+
+model Session {
+  id           String   @id @default(cuid())
+  sessionToken String   @unique
+  userId       String
+  expires      DateTime
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model VerificationToken {
+  identifier String
+  token      String   @unique
+  expires    DateTime
+
+  @@unique([identifier, token])
+}
+
+model HealthProfile {
+  id           String   @id @default(cuid())
+  userId       String   @unique
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  fullName     String
+  age          Int
+  gender       String
+  bloodGroup   String
+  city         String
+  locality     String
+  conditions   String
+  allergies    String
+  medications  String
+  completedAt  DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+}
+
+model FamilyProfile {
+  id                    String         @id @default(cuid())
+  ownerUserId           String
+  owner                 User           @relation("FamilyProfileOwner", fields: [ownerUserId], references: [id], onDelete: Cascade)
+  memberUserId          String?
+  member                User?          @relation("FamilyProfileMember", fields: [memberUserId], references: [id], onDelete: SetNull)
+  memberEmail           String?
+  name                  String
+  relationship          String
+  dateOfBirth           DateTime?
+  gender                String         @default("")
+  bloodGroup            String         @default("")
+  consentStatus         String         @default("REVIEW_REQUIRED")
+  guardianConfirmedAt   DateTime?
+  consentGrantedAt      DateTime?
+  consentRevokedAt      DateTime?
+  canManageProfile      Boolean        @default(false)
+  canViewRecords        Boolean        @default(false)
+  canManageRecords      Boolean        @default(false)
+  canViewAppointments   Boolean        @default(false)
+  canManageAppointments Boolean        @default(false)
+  canViewMedications    Boolean        @default(false)
+  canManageMedications  Boolean        @default(false)
+  canViewTimeline       Boolean        @default(false)
+  canManageTimeline     Boolean        @default(false)
+  archivedAt            DateTime?
+  createdAt             DateTime       @default(now())
+  updatedAt             DateTime       @default(now()) @updatedAt
+  healthRecords         HealthRecord[]
+  appointments          Appointment[]
+  paymentReceipts       PaymentReceipt[]
+  diagnosticBookings   DiagnosticBooking[]
+  medicationSchedules   MedicationSchedule[]
+  careTasks             CareTask[]
+  reminderDeliveries    ReminderDelivery[]
+
+  @@index([ownerUserId, name])
+  @@index([memberUserId])
+  @@index([memberEmail, consentStatus])
+}
+
+model Doctor {
+  id             String         @id @default(cuid())
+  name           String
+  specialty      String
+  hospital       String
+  city           String
+  locality       String
+  address        String
+  phone          String
+  email          String
+  fee            Int
+  rating         Float?
+  videoAvailable Boolean        @default(true)
+  experienceYrs  Int
+  appointments   Appointment[]
+  slots          Slot[]
+}
+
+model Slot {
+  id            String    @id @default(cuid())
+  doctorId      String
+  doctor        Doctor    @relation(fields: [doctorId], references: [id], onDelete: Cascade)
+  day           String
+  time          String
+  type          String
+  booked        Boolean   @default(false)
+  reservationId String?
+  reservedUntil DateTime?
+
+  @@index([doctorId, type])
+}
+
+model Appointment {
+  id            String   @id @default(cuid())
+  bookingId     String   @unique
+  userId        String
+  user          User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  familyProfileId String?
+  familyProfile FamilyProfile? @relation(fields: [familyProfileId], references: [id], onDelete: SetNull)
+  doctorId      String
+  doctor        Doctor   @relation(fields: [doctorId], references: [id], onDelete: Cascade)
+  type          String
+  slotDay       String
+  slotTime      String
+  fee           Int
+  paymentStatus String
+  paymentMethod String
+  meetingLink   String?
+  scheduledAt   DateTime?
+  createdAt     DateTime @default(now())
+  healthRecordShares HealthRecordShare[]
+
+  @@index([familyProfileId, scheduledAt])
+}
+
+model PaymentReceipt {
+  id         String   @id @default(cuid())
+  paymentId  String?  @unique
+  orderId    String?  @unique
+  userId     String
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  familyProfileId String?
+  familyProfile FamilyProfile? @relation(fields: [familyProfileId], references: [id], onDelete: SetNull)
+  doctorId   String   @default("")
+  slotId     String   @default("")
+  appointmentType String @default("")
+  slotDay    String   @default("")
+  slotTime   String   @default("")
+  scheduledAt DateTime?
+  amount     Int
+  method     String
+  status     String   @default("PENDING")
+  consumedAt DateTime?
+  createdAt  DateTime @default(now())
+
+  @@index([userId, status])
+}
+
+model DiagnosticBooking {
+  id              String   @id @default(cuid())
+  bookingId       String   @unique
+  userId          String
+  user            User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  familyProfileId String?
+  familyProfile   FamilyProfile? @relation(fields: [familyProfileId], references: [id], onDelete: SetNull)
+  packageId       String
+  packageName     String
+  category        String
+  price           Int
+  collectionType  String
+  location        String
+  scheduledAt     DateTime
+  status          String   @default("REQUESTED")
+  createdAt       DateTime @default(now())
+
+  @@index([userId, scheduledAt])
+  @@index([familyProfileId, scheduledAt])
+}
+
+model HealthRecord {
+  id            String   @id @default(cuid())
+  userId        String
+  user          User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  title         String
+  category      String
+  originalName  String
+  mimeType      String
+  fileSize      Int
+  recordDate    DateTime?
+  doctorName    String?
+  familyProfileId String?
+  familyProfile FamilyProfile? @relation(fields: [familyProfileId], references: [id], onDelete: SetNull)
+  encryptedData Bytes
+  iv            Bytes
+  authTag       Bytes
+  createdAt     DateTime @default(now())
+  shares        HealthRecordShare[]
+  analyses      HealthRecordAnalysis[]
+
+  @@index([userId, createdAt])
+  @@index([userId, recordDate])
+  @@index([familyProfileId])
+}
+
+model HealthRecordAnalysis {
+  id            String       @id @default(cuid())
+  userId        String
+  user          User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  recordId      String
+  record        HealthRecord @relation(fields: [recordId], references: [id], onDelete: Cascade)
+  encryptedData Bytes
+  iv            Bytes
+  authTag       Bytes
+  createdAt     DateTime     @default(now())
+
+  @@index([userId, recordId, createdAt])
+}
+
+model MedicationSchedule {
+  id          String           @id @default(cuid())
+  userId      String
+  user        User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  familyProfileId String?
+  familyProfile FamilyProfile? @relation(fields: [familyProfileId], references: [id], onDelete: SetNull)
+  name        String
+  dosage      String
+  frequency   String
+  daysOfWeek  String           @default("[]")
+  timesOfDay  String
+  startDate   String
+  endDate     String?
+  timezone    String
+  active      Boolean          @default(true)
+  createdAt   DateTime         @default(now())
+  updatedAt   DateTime         @updatedAt
+  doses       MedicationDose[]
+
+  @@index([userId, active, startDate, endDate])
+}
+
+model MedicationDose {
+  id            String             @id @default(cuid())
+  scheduleId    String
+  schedule      MedicationSchedule @relation(fields: [scheduleId], references: [id], onDelete: Cascade)
+  scheduledFor  DateTime
+  localDate     String
+  localTime     String
+  status        String             @default("PENDING")
+  recordedAt    DateTime?
+  createdAt     DateTime           @default(now())
+
+  @@unique([scheduleId, localDate, localTime])
+  @@index([localDate, status])
+  @@index([scheduledFor, status])
+}
+
+model ReminderPreference {
+  id                  String   @id @default(cuid())
+  userId              String   @unique
+  user                User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  timezone            String   @default("Asia/Kolkata")
+  emailEnabled        Boolean  @default(false)
+  smsEnabled          Boolean  @default(false)
+  browserEnabled      Boolean  @default(false)
+  smsPhone            String?
+  smsPhoneVerifiedAt  DateTime?
+  verificationSentAt  DateTime?
+  createdAt           DateTime @default(now())
+  updatedAt           DateTime @updatedAt
+}
+
+model ReminderDelivery {
+  id           String   @id @default(cuid())
+  userId       String
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  familyProfileId String?
+  familyProfile FamilyProfile? @relation(fields: [familyProfileId], references: [id], onDelete: SetNull)
+  dedupeKey    String
+  channel      String
+  scheduledFor DateTime
+  status       String   @default("PENDING")
+  attempts     Int      @default(0)
+  sentAt       DateTime?
+  lastError    String?
+  createdAt    DateTime @default(now())
+
+  @@unique([userId, dedupeKey, channel])
+  @@index([status, scheduledFor])
+  @@index([familyProfileId, status])
+}
+
+model HealthRecordShare {
+  id            String      @id @default(cuid())
+  recordId      String
+  record        HealthRecord @relation(fields: [recordId], references: [id], onDelete: Cascade)
+  appointmentId String
+  appointment   Appointment @relation(fields: [appointmentId], references: [id], onDelete: Cascade)
+  createdAt     DateTime    @default(now())
+  revokedAt     DateTime?
+
+  @@unique([recordId, appointmentId])
+  @@index([appointmentId, revokedAt])
+}
+
+model CareTask {
+  id          String    @id @default(cuid())
+  userId      String
+  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  familyProfileId String?
+  familyProfile FamilyProfile? @relation(fields: [familyProfileId], references: [id], onDelete: SetNull)
+  title       String
+  details     String    @default("")
+  source      String    @default("PATIENT")
+  dueAt       DateTime?
+  status      String    @default("PENDING")
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  @@index([userId, status, dueAt])
+  @@index([familyProfileId, status, dueAt])
+}

@@ -1,0 +1,14 @@
+node_modules
+.next
+.env
+.env.local
+.env.*.local
+.env.production
+.vercel
+prisma/dev.db
+prisma/dev.db-journal
+*.log
+*.tsbuildinfo
+.DS_Store
+_extract_transcript.js
+_orig/

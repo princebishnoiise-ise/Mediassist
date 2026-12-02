@@ -1,0 +1,38 @@
+export const diagnosticPackages = [
+  {
+    id: "basic-health-check",
+    name: "Basic Health Check",
+    category: "General wellness",
+    description: "A sample preventive checkup package for adults.",
+    includes: "CBC, glucose, lipid profile",
+    price: 799,
+    homeCollection: true,
+  },
+  {
+    id: "diabetes-monitoring",
+    name: "Diabetes Monitoring Panel",
+    category: "Diabetes",
+    description: "A sample set of commonly requested monitoring tests.",
+    includes: "HbA1c, fasting glucose, kidney profile",
+    price: 649,
+    homeCollection: true,
+  },
+  {
+    id: "thyroid-panel",
+    name: "Thyroid Panel",
+    category: "Thyroid",
+    description: "A sample thyroid blood-test package.",
+    includes: "TSH, T3, T4",
+    price: 499,
+    homeCollection: true,
+  },
+  {
+    id: "womens-wellness",
+    name: "Women's Wellness Check",
+    category: "Women's health",
+    description: "A sample wellness package; suitability should be confirmed with a clinician.",
+    includes: "CBC, glucose, thyroid profile",
+    price: 1099,
+    homeCollection: true,
+  },
+] as const;
